@@ -1,0 +1,105 @@
+local Players = game:GetService("Players")
+local CoreGui = game:GetService("CoreGui")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+-- // COLORS //
+local COLORS = {
+    BG = Color3.fromRGB(6, 6, 6),
+    Frame = Color3.fromRGB(16, 16, 16),
+    Text = Color3.fromRGB(235, 235, 235),
+    Accent = Color3.fromRGB(0, 140, 255)
+}
+
+-- // GUI CONSTRUCTION //
+local gui = Instance.new("ScreenGui", CoreGui)
+gui.Name = "ReplitLagger_UI"
+
+local main = Instance.new("Frame", gui)
+main.Size = UDim2.new(0, 240, 0, 220)
+main.Position = UDim2.new(0.5, -120, 0.5, -110)
+main.BackgroundColor3 = COLORS.BG
+main.Active = true
+main.Draggable = true
+Instance.new("UICorner", main).CornerRadius = UDim.new(0, 14)
+
+local title = Instance.new("TextLabel", main)
+title.Size = UDim2.new(1, 0, 0, 40)
+title.Text = "REPLIT LAGGER"
+title.Font = Enum.Font.GothamBold
+title.TextColor3 = COLORS.Text
+title.BackgroundTransparency = 1
+
+-- // STATE //
+local isLagOn = false
+local isSpeedOn = false
+local lagAmount = 0
+local speedAmount = 16
+
+-- // INPUT BOXES //
+local function createInput(placeholder, y)
+    local box = Instance.new("TextBox", main)
+    box.Size = UDim2.new(0, 210, 0, 35)
+    box.Position = UDim2.new(0, 15, 0, y)
+    box.BackgroundColor3 = COLORS.Frame
+    box.PlaceholderText = placeholder
+    box.Text = ""
+    box.TextColor3 = COLORS.Text
+    box.Font = Enum.Font.Gotham
+    Instance.new("UICorner", box).CornerRadius = UDim.new(0, 8)
+    return box
+end
+
+local lagInput = createInput("Lag (0-1)", 45)
+local speedInput = createInput("Speed (16+)", 85)
+
+-- // TOGGLES //
+local lagBtn = Instance.new("TextButton", main)
+lagBtn.Size = UDim2.new(0, 100, 0, 35)
+lagBtn.Position = UDim2.new(0, 15, 0, 130)
+lagBtn.BackgroundColor3 = COLORS.Frame
+lagBtn.Text = "LAG: OFF"
+lagBtn.TextColor3 = COLORS.Text
+Instance.new("UICorner", lagBtn).CornerRadius = UDim.new(0, 8)
+
+local speedBtn = Instance.new("TextButton", main)
+speedBtn.Size = UDim2.new(0, 100, 0, 35)
+speedBtn.Position = UDim2.new(0, 125, 0, 130)
+speedBtn.BackgroundColor3 = COLORS.Frame
+speedBtn.Text = "SPEED: OFF"
+speedBtn.TextColor3 = COLORS.Text
+Instance.new("UICorner", speedBtn).CornerRadius = UDim.new(0, 8)
+
+lagBtn.MouseButton1Click:Connect(function()
+    isLagOn = not isLagOn
+    lagBtn.Text = isLagOn and "LAG: ON" or "LAG: OFF"
+    lagAmount = tonumber(lagInput.Text) or 0
+end)
+
+speedBtn.MouseButton1Click:Connect(function()
+    isSpeedOn = not isSpeedOn
+    speedBtn.Text = isSpeedOn and "SPEED: ON" or "SPEED: OFF"
+    speedAmount = tonumber(speedInput.Text) or 16
+end)
+
+-- // 5UE7 LOGIC //
+RunService.RenderStepped:Connect(function()
+    -- Speed
+    local char = LocalPlayer.Character
+    if char and isSpeedOn then
+        local root = char:FindFirstChild("HumanoidRootPart")
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if root and hum and hum.MoveDirection.Magnitude > 0 then
+            local direction = hum.MoveDirection.Unit
+            local currentY = root.AssemblyLinearVelocity.Y
+            root.AssemblyLinearVelocity = Vector3.new(direction.X * speedAmount, currentY, direction.Z * speedAmount)
+        end
+    end
+    -- Lag
+    if isLagOn and lagAmount > 0 then
+        local t = tick()
+        local blockTime = lagAmount * 0.1
+        while tick() - t < blockTime do end
+    end
+end)
